@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>야구왕 타자 연습 - 최강야구</title>
+    <style>
+        body {
+            margin: 0;
+            overflow: hidden;
+            background-color: #2E8B57; /* 야구장 잔디 색 */
+            font-family: 'Jua', sans-serif; /* 귀여운 글씨체 */
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100vh;
+        }
+
+        /* 점수판 (오른쪽 위) */
+        #score-board {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            font-size: 30px;
+            color: white;
+            font-weight: bold;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 10px 20px;
+            border-radius: 10px;
+        }
+
+        /* 생명 표시판 (왼쪽 위) - 야구공 아이콘 */
+        #life-board {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            font-size: 40px; /* 야구공 크기 */
+        }
+
+        /* 입력창 디자인 */
+        #input-box {
+            position: absolute;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 15px;
+            font-size: 20px;
+            text-align: center;
+            border: 3px solid white;
+            border-radius: 30px;
+            outline: none;
+            width: 400px; /* 안내 문구가 길어져서 조금 넓혔어요 */
+        }
+
+        /* 떨어지는 단어 디자인 */
+        .word {
+            position: absolute;
+            color: white;
+            font-size: 24px;
+            font-weight: bold;
+            text-shadow: 2px 2px 2px black;
+            white-space: nowrap;
+        }
+
+        /* 게임 오버 및 시작 안내 메시지 */
+        #message-box {
+            position: absolute;
+            top: 40%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            color: white;
+            background: rgba(0, 0, 0, 0.7);
+            padding: 30px;
+            border-radius: 20px;
+            text-align: center;
+            line-height: 1.5;
+            z-index: 10;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 20px;
+            cursor: pointer;
+            background-color: #ffcc00;
+            border: none;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+    </style>
+</head>
+<body>
+
+    <div id="game-container">
+        <div id="life-board">⚾️ ⚾️ ⚾️</div>
+        
+        <div id="score-board">점수: 0</div>
+
+        <div id="message-box">
+            "최강야구"를 입력하면<br>게임이 시작됩니다!
+        </div>
+
+        <input type="text" id="input-box" placeholder="여기에 '최강야구'를 입력하세요" autofocus>
+    </div>
+
+    <script>
+        // 1. 사용할 단어 목록
+        const words = [
+            "홈런", "안타", "스트라이크", "볼넷", "도루", "삼진", 
+            "만루홈런", "퍼펙트게임", "류현진", "이정후", "김하성", 
+            "오타니", "추신수", "박찬호", "이승엽", "투수", "포수", 
+            "유격수", "외야수", "감독", "심판", "플레이볼", "최강야구", "몬스터즈"
+        ];
+
+        const gameContainer = document.getElementById('game-container');
+        const inputBox = document.getElementById('input-box');
+        const scoreBoard = document.getElementById('score-board');
+        const lifeBoard = document.getElementById('life-board');
+        const messageBox = document.getElementById('message-box');
+
+        // 게임 상태 변수들
+        let score = 0;
+        let lives = 3;           // 기회 3번
+        let isPlaying = false;   // 게임이 시작되었는지 확인하는 변수
+        let gameInterval;        // 단어 생성 타이머를 저장할 변수
+
+        // 2. 게임 시작 함수
+        function startGame() {
+            isPlaying = true;
+            score = 0;
+            lives = 3;
+            
+            // 화면 초기화
+            scoreBoard.innerText = "점수: 0";
+            lifeBoard.innerText = "⚾️ ⚾️ ⚾️"; // 야구공 3개로 리셋
+            messageBox.style.display = 'none'; // 안내 메시지 숨기기
+            inputBox.value = '';
+            inputBox.placeholder = "단어를 입력하고 엔터!";
+            inputBox.focus();
+
+            // 1초마다 단어 생성 시작 (setInterval을 변수에 저장해둬야 나중에 멈출 수 있어요)
+            gameInterval = setInterval(createWord, 1000);
+        }
+
+        // 3. 단어 생성 및 움직임 함수
+        function createWord() {
+            if (!isPlaying) return;
+
+            const wordDiv = document.createElement('div');
+            wordDiv.classList.add('word');
+            wordDiv.innerText = words[Math.floor(Math.random() * words.length)];
+            wordDiv.style.left = Math.random() * (window.innerWidth - 100) + 'px';
+            wordDiv.style.top = '0px';
+
+            gameContainer.appendChild(wordDiv);
+
+            // 단어 내리기
+            let fallInterval = setInterval(() => {
+                if (!isPlaying) {
+                    clearInterval(fallInterval);
+                    return;
+                }
+
+                let currentTop = parseInt(wordDiv.style.top);
+                wordDiv.style.top = (currentTop + 3) + 'px'; // 속도 3
+
+                // 바닥에 닿았을 때 (놓침!)
+                if (currentTop > window.innerHeight - 100) {
+                    clearInterval(fallInterval);
+                    wordDiv.remove();
+                    
+                    // 생명 깎기
+                    lives--; 
+                    updateLives(); // 화면에 야구공 개수 업데이트
+
+                    if (lives <= 0) {
+                        endGame(); // 생명이 0이면 게임 오버
+                    }
+                }
+            }, 20);
+
+            wordDiv.dataset.intervalId = fallInterval;
+        }
+
+        // 4. 생명(야구공) 화면 업데이트 함수
+        function updateLives() {
+            let lifeString = "";
+            for (let i = 0; i < lives; i++) {
+                lifeString += "⚾️ ";
+            }
+            lifeBoard.innerText = lifeString;
+        }
+
+        // 5. 키보드 입력 처리 (핵심!)
+        inputBox.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                const typedValue = inputBox.value;
+
+                // 상황 1: 게임이 아직 시작 안 됐을 때
+                if (!isPlaying) {
+                    if (typedValue === "최강야구") {
+                        startGame();
+                    } else {
+                        alert("'최강야구'를 정확히 입력해주세요!");
+                        inputBox.value = '';
+                    }
+                    return; // 함수 종료
+                }
+
+                // 상황 2: 게임 중일 때 (단어 맞추기)
+                const fallingWords = document.querySelectorAll('.word');
+                let matched = false;
+
+                fallingWords.forEach(wordDiv => {
+                    if (wordDiv.innerText === typedValue) {
+                        score += 10;
+                        scoreBoard.innerText = "점수: " + score;
+                        
+                        clearInterval(wordDiv.dataset.intervalId);
+                        wordDiv.remove();
+                        matched = true;
+                    }
+                });
+
+                if (matched) {
+                    inputBox.value = '';
+                }
+            }
+        });
+
+        // 6. 게임 오버 함수
+        function endGame() {
+            isPlaying = false;
+            clearInterval(gameInterval); // 단어 생성 중단
+            
+            // 화면에 있는 모든 단어 지우기
+            const allWords = document.querySelectorAll('.word');
+            allWords.forEach(word => word.remove());
+
+            // 게임 오버 메시지 띄우기
+            messageBox.innerHTML = `
+                GAME OVER!<br>
+                당신의 점수는 ${score}점 입니다.<br>
+                <button onclick="location.reload()">다시 하기</button>
+            `;
+            messageBox.style.display = 'block';
+        }
+    </script>
+</body>
+</html>
